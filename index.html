@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LLM модели. Общий обзор · Agenticum</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,500&family=Geist:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#0A1628;--navy2:#0F1F3A;--navy3:#16294a;
+    --gold:#D4A155;--gold-l:#E6B96A;--gold-d:#B5853A;
+    --ink:#F2ECDC;--ink-dim:#b9b09a;--line:rgba(212,161,85,.28);
+    --display:'Fraunces','Iowan Old Style','Palatino Linotype',Georgia,serif;
+    --body:'Geist',system-ui,-apple-system,'Segoe UI',sans-serif;
+    --mono:'JetBrains Mono','Cascadia Code',Consolas,ui-monospace,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{height:100%;}
+  body{background:var(--navy);color:var(--ink);font-family:var(--body);overflow:hidden;-webkit-font-smoothing:antialiased;}
+
+  .deck{position:fixed;inset:0;}
+  .slide{position:absolute;inset:0;display:none;flex-direction:column;justify-content:center;
+    padding:6.2vh 7.5vw 9vh;
+    background:radial-gradient(120% 90% at 85% 8%, var(--navy2) 0%, var(--navy) 60%);
+    animation:fade .45s ease;}
+  .slide.active{display:flex;}
+  @keyframes fade{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
+
+  .eyebrow{font-family:var(--mono);text-transform:uppercase;letter-spacing:.28em;font-size:.78rem;color:var(--gold);margin-bottom:1.3rem;display:flex;align-items:center;gap:.7em;}
+  .eyebrow::before{content:"";width:26px;height:1px;background:var(--gold);display:inline-block;}
+
+  h1{font-family:var(--display);font-weight:600;font-size:clamp(2rem,4.6vw,3.7rem);line-height:1.04;letter-spacing:-.01em;}
+  h2{font-family:var(--display);font-weight:600;font-size:clamp(1.7rem,3.4vw,2.6rem);line-height:1.08;letter-spacing:-.01em;margin-bottom:1.05rem;}
+  h2 em{font-style:italic;color:var(--gold-l);}
+  p.lead{font-size:clamp(1.02rem,1.55vw,1.3rem);color:var(--ink);max-width:64ch;line-height:1.45;margin-bottom:.5rem;}
+
+  ul.points{list-style:none;display:flex;flex-direction:column;gap:.7rem;margin-top:.7rem;max-width:74ch;}
+  ul.points li{position:relative;padding-left:1.7em;font-size:clamp(.98rem,1.38vw,1.18rem);line-height:1.45;color:var(--ink);}
+  ul.points li::before{content:"";position:absolute;left:0;top:.6em;width:9px;height:9px;background:var(--gold);border-radius:2px;transform:rotate(45deg);}
+  ul.points li b{color:var(--gold-l);font-weight:600;}
+  ul.points li.note{padding-left:0;color:var(--ink-dim);font-size:.98rem;border-top:1px solid rgba(212,161,85,.16);padding-top:.6rem;margin-top:.2rem;}
+  ul.points li.note::before{display:none;}
+
+  table{width:100%;border-collapse:collapse;margin-top:.5rem;font-size:clamp(.85rem,1.15vw,1.06rem);}
+  th{background:rgba(212,161,85,.14);color:var(--gold-l);font-family:var(--mono);font-weight:500;font-size:.76rem;letter-spacing:.05em;text-transform:uppercase;text-align:left;padding:.62rem .85rem;border-bottom:1px solid var(--line);}
+  td{padding:.6rem .85rem;border-bottom:1px solid rgba(212,161,85,.12);color:var(--ink);vertical-align:top;line-height:1.4;}
+  td b{color:var(--gold-l);}
+  tr.group td{background:rgba(212,161,85,.07);font-family:var(--mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);padding-top:.7rem;}
+  tr:last-child td{border-bottom:none;}
+
+  .compare{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;margin-top:.7rem;}
+  .compare .col{border:1px solid var(--line);border-radius:11px;padding:1.3rem 1.4rem;background:var(--navy2);}
+  .compare .col h3{font-family:var(--display);font-size:1.35rem;margin-bottom:.7rem;color:var(--gold-l);}
+  .compare .col p{color:var(--ink);font-size:1.02rem;line-height:1.5;margin-bottom:.6rem;}
+  .compare .col p.dim{color:var(--ink-dim);font-size:.96rem;margin-bottom:0;}
+
+  .callout{margin-top:1.25rem;border-left:3px solid var(--gold);background:rgba(212,161,85,.08);padding:.8rem 1.15rem;border-radius:0 10px 10px 0;color:var(--ink);font-size:1.0rem;line-height:1.45;max-width:70ch;}
+  .callout b{color:var(--gold-l);}
+
+  .slide.title{justify-content:center;
+    background:
+      linear-gradient(95deg, var(--navy) 0%, var(--navy) 30%, rgba(10,22,40,.6) 52%, rgba(10,22,40,0) 80%),
+      url("hero.png") center right / cover no-repeat,
+      var(--navy);}
+  .slide.title .brand{font-family:var(--display);font-weight:700;font-size:1.4rem;letter-spacing:.02em;color:var(--ink);display:flex;align-items:center;gap:.6rem;margin-bottom:2.4rem;}
+  .slide.title .brand .dot{width:11px;height:11px;border-radius:50%;background:var(--gold);box-shadow:0 0 16px var(--gold);}
+  .slide.title h1{font-size:clamp(2.8rem,7vw,5.4rem);max-width:18ch;}
+
+  .chrome{position:fixed;left:0;right:0;bottom:0;height:46px;display:flex;align-items:center;justify-content:space-between;padding:0 7.5vw;font-family:var(--mono);font-size:.74rem;color:var(--ink-dim);letter-spacing:.06em;z-index:20;pointer-events:none;}
+  .chrome .wm{display:flex;align-items:center;gap:.5rem;}
+  .chrome .wm .dot{width:7px;height:7px;border-radius:50%;background:var(--gold);}
+  .progress{position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,var(--gold-d),var(--gold-l));z-index:30;transition:width .4s ease;}
+  .counter b{color:var(--gold);}
+
+  .notes{position:fixed;left:0;right:0;bottom:46px;max-height:38vh;overflow:auto;background:rgba(4,9,18,.97);border-top:1px solid var(--line);padding:1.1rem 7.5vw;font-size:.95rem;line-height:1.5;color:var(--ink-dim);display:none;z-index:25;}
+  .notes.show{display:block;}
+  .notes b{color:var(--gold-l);font-family:var(--mono);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;display:block;margin-bottom:.4rem;}
+  body.notes-on .slide{padding-bottom:42vh;}
+
+  .hint{position:fixed;top:14px;right:18px;font-family:var(--mono);font-size:.68rem;color:var(--ink-dim);opacity:.6;z-index:30;}
+
+  /* inline examples */
+  .predict{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;margin-top:1.2rem;font-family:var(--mono);}
+  .predict .seed{background:var(--navy3);border:1px solid var(--line);border-radius:8px;padding:.45em .8em;color:var(--ink);font-size:1rem;}
+  .predict .arr2{color:var(--gold-d);font-size:1.3rem;}
+  .predict .opt{display:flex;flex-direction:column;gap:.35rem;}
+  .predict .opt span{background:rgba(212,161,85,.12);border:1px solid var(--line);border-radius:8px;padding:.3em .75em;color:var(--gold-l);font-size:.92rem;display:flex;justify-content:space-between;gap:1.6em;}
+  .predict .opt span b{color:var(--ink-dim);font-weight:400;}
+
+  .qa{margin-top:1.1rem;display:flex;flex-direction:column;gap:.55rem;max-width:66ch;}
+  .qa .bubble{border-radius:10px;padding:.7rem 1rem;font-size:1.01rem;line-height:1.45;}
+  .qa .q{background:var(--navy2);border:1px solid var(--line);color:var(--ink);}
+  .qa .a{background:rgba(192,67,47,.1);border:1px solid rgba(192,67,47,.4);color:var(--ink);}
+  .qa .tag{font-family:var(--mono);font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;display:block;margin-bottom:.3rem;}
+  .qa .q .tag{color:var(--gold);}
+  .qa .a .tag{color:#e08a7a;}
+  .qa .a .nb{color:var(--ink-dim);}
+
+  .tok{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;margin-top:1.1rem;font-family:var(--mono);}
+  .tok .w{color:var(--ink);font-size:1rem;}
+  .tok .arrt{color:var(--gold-d);font-size:1.2rem;}
+  .tok .c{background:var(--navy3);border:1px solid var(--line);border-radius:7px;padding:.3em .6em;color:var(--gold-l);font-size:.95rem;}
+  .tok .cap{color:var(--ink-dim);font-size:.86rem;margin-left:.5rem;}
+
+  .calc{margin-top:1.2rem;font-family:var(--mono);font-size:.95rem;color:var(--ink);background:var(--navy2);border:1px solid var(--line);border-radius:10px;padding:.8rem 1.1rem;max-width:64ch;line-height:1.6;}
+  .calc b{color:var(--gold-l);}
+  .calc .res{color:var(--gold-l);font-weight:600;}
+
+  /* interactive benchmark widget */
+  .bench{max-width:82ch;margin-top:.3rem;}
+  .bench-tabs{display:flex;gap:.5rem;flex-wrap:wrap;margin:.2rem 0 1.4rem;}
+  .bench-tabs button{font-family:var(--mono);font-size:.82rem;letter-spacing:.03em;color:var(--ink-dim);background:var(--navy2);border:1px solid var(--line);border-radius:8px;padding:.5rem .95rem;cursor:pointer;transition:color .2s,background .2s,border-color .2s;}
+  .bench-tabs button:hover{color:var(--ink);}
+  .bench-tabs button.on{color:var(--navy);background:var(--gold);border-color:var(--gold);font-weight:600;}
+  .bench-chart{position:relative;}
+  .bench-row{position:absolute;left:0;right:0;height:34px;display:flex;align-items:center;transition:transform .6s cubic-bezier(.4,0,.2,1);}
+  .bench-row .name{width:11.5rem;flex:none;text-align:right;padding-right:.9rem;font-size:.96rem;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .bench-row .barwrap{flex:1;position:relative;height:24px;}
+  .bench-row .bar{position:absolute;left:0;top:0;height:100%;border-radius:5px;background:linear-gradient(90deg,var(--gold-d),var(--gold-l));transition:width .6s cubic-bezier(.4,0,.2,1);}
+  .bench-row .val{position:absolute;top:50%;transform:translateY(-50%);font-family:var(--mono);font-size:.84rem;color:var(--gold-l);transition:left .6s cubic-bezier(.4,0,.2,1);white-space:nowrap;}
+  .bench-row .val.nd{color:var(--ink-dim);font-size:.78rem;}
+  .bench-note{font-size:.84rem;color:var(--ink-dim);margin-top:1rem;line-height:1.4;max-width:80ch;}
+
+  @media (max-width:760px){.compare{grid-template-columns:1fr;}}
+
+  /* slide-6 cloud / perimeter schematics */
+  .schema{display:flex;align-items:center;gap:.65rem;margin-bottom:.8rem;}
+  .schema svg{flex:none;width:118px;height:58px;}
+  .schema .s{stroke:var(--gold);stroke-width:1.6;fill:none;stroke-linecap:round;stroke-linejoin:round;}
+  .schema .f{fill:var(--gold);}
+  .schema .cap{font-size:.78rem;color:var(--ink-dim);line-height:1.35;}
+
+  /* slide-11 access spectrum */
+  .spectrum{max-width:90ch;margin:.4rem 0 1.6rem;}
+  .sp-stops{display:flex;justify-content:space-between;position:relative;}
+  .sp-stops::before{content:"";position:absolute;left:6%;right:6%;top:5px;height:2px;background:linear-gradient(90deg,var(--gold-d),var(--gold-l));opacity:.55;}
+  .sp-stops .stop{display:flex;flex-direction:column;align-items:center;flex:1;position:relative;}
+  .sp-stops .stop i{width:11px;height:11px;border-radius:50%;background:var(--gold);border:2px solid var(--navy);}
+  .sp-stops .stop span{margin-top:.5rem;font-family:var(--mono);font-size:.8rem;color:var(--ink);text-align:center;}
+  .sp-axis{display:flex;justify-content:space-between;margin-top:.65rem;font-size:.8rem;color:var(--ink-dim);}
+
+  /* slide-12 size -> hardware ladder */
+  .ladder{display:flex;gap:.8rem;margin-top:1.3rem;max-width:76ch;}
+  .ladder .step{flex:1;background:var(--navy2);border:1px solid var(--line);border-radius:10px;padding:.85rem .95rem;}
+  .ladder .sz{font-family:var(--mono);color:var(--gold-l);font-size:1.05rem;font-weight:600;}
+  .ladder .arr{color:var(--gold-d);margin:.3rem 0;font-size:1.15rem;}
+  .ladder .hw{color:var(--ink);font-size:.96rem;}
+  .ladder .hwsub{color:var(--ink-dim);font-size:.8rem;margin-top:.25rem;}
+
+  /* right-side brand accent on left-text slides (subtle, masked like the title) */
+  .slide.bg{
+    background:
+      linear-gradient(100deg, var(--navy) 0%, var(--navy) 50%, rgba(10,22,40,.82) 66%, rgba(10,22,40,.5) 100%),
+      var(--bgimg) center right / cover no-repeat,
+      var(--navy);
+  }
+
+  /* RAG: two-column split with a right "Термины" rail */
+  .split{display:grid;grid-template-columns:1.55fr 1fr;gap:1.5rem;align-items:start;margin-top:.3rem;}
+  .split .main{min-width:0;}
+  .terms{display:flex;flex-direction:column;gap:.65rem;}
+  .terms-h{font-family:var(--mono);font-size:.68rem;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);}
+  .term{border-left:2px solid var(--gold);background:var(--navy2);border-radius:0 9px 9px 0;padding:.55rem .8rem;}
+  .term .t{font-family:var(--mono);font-size:.8rem;letter-spacing:.03em;color:var(--gold-l);text-transform:uppercase;margin-bottom:.22rem;}
+  .term .d{font-size:.9rem;color:var(--ink);line-height:1.38;}
+  .term .ex{font-size:.82rem;color:var(--ink-dim);font-style:italic;margin-top:.28rem;line-height:1.32;}
+  /* RAG: horizontal term strip under full-width tables */
+  .termstrip{display:flex;gap:.9rem;margin-top:1rem;flex-wrap:wrap;}
+  .termstrip .term{flex:1;min-width:15rem;}
+  /* RAG: inline horizontal flow diagram */
+  .flow{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;font-family:var(--mono);}
+  .flow .node{background:var(--navy3);border:1px solid var(--line);border-radius:8px;padding:.38em .7em;color:var(--ink);font-size:.9rem;}
+  .flow .node.hl{background:rgba(212,161,85,.13);color:var(--gold-l);border-color:var(--gold);}
+  .flow .arr{color:var(--gold-d);font-size:1.1rem;}
+  .phase{margin-top:.9rem;}
+  .plabel{font-family:var(--mono);font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);display:block;margin-bottom:.4rem;}
+  .srcline{font-size:.85rem;color:var(--ink-dim);margin-top:1rem;line-height:1.5;}
+  .srcline a{font-weight:500;}
+
+  /* external links to vendor / service sites */
+  a{color:var(--gold-l);text-decoration:none;border-bottom:1px solid rgba(212,161,85,.5);transition:color .15s ease,border-color .15s ease;cursor:pointer;}
+  a:hover{color:var(--ink);border-bottom-color:var(--ink);}
+  a:visited{color:var(--gold-l);}
+
+  /* ===== prompting visual (viz) slides ===== */
+  .slide.viz{padding:5vh 6vw 8vh;}
+  .viz-grid{display:grid;grid-template-columns:0.84fr 1.16fr;gap:2.6vw;align-items:center;width:100%;}
+  .viz-grid.rev{grid-template-columns:1.16fr 0.84fr;}
+  .viz-grid.rev .viz-text{order:2;}
+  .viz-grid.rev .viz-figure{order:1;}
+  .viz-figure{position:relative;}
+  .viz-figure img{width:100%;display:block;border-radius:14px;border:1px solid var(--line);box-shadow:0 22px 60px rgba(0,0,0,.55);}
+  .viz-text .eyebrow{margin-bottom:1rem;}
+  .viz-text h2{margin-bottom:.7rem;font-size:clamp(1.5rem,2.9vw,2.3rem);}
+  .viz-text p.lead{font-size:clamp(.96rem,1.35vw,1.16rem);margin-bottom:.3rem;}
+  .viz-text ul.points{margin-top:.55rem;gap:.45rem;}
+  .viz-text ul.points li{font-size:clamp(.88rem,1.18vw,1.04rem);}
+  .viz-text ul.points li.note{font-size:.9rem;padding-top:.5rem;}
+  .viz-text .callout{margin-top:.85rem;font-size:.96rem;padding:.7rem 1rem;}
+  .viz-cap{font-family:var(--mono);font-size:.72rem;letter-spacing:.04em;color:var(--ink-dim);margin-top:.6rem;text-align:right;}
+  .slide.viz.opener .viz-text h2{font-size:clamp(2rem,4.2vw,3.2rem);}
+  .slide.viz.opener .eyebrow{font-size:.84rem;}
+  @media(max-width:900px){.viz-grid,.viz-grid.rev{grid-template-columns:1fr;gap:1.2rem;}.viz-grid.rev .viz-text{order:1;}.viz-grid.rev .viz-figure{order:2;}}
+
+  /* title slide — whole-deck context */
+  .slide.title .title-sub{font-size:clamp(1rem,1.5vw,1.22rem);color:var(--ink);max-width:34ch;margin-top:1.25rem;line-height:1.42;}
+  .slide.title .title-parts{display:flex;flex-direction:column;gap:.65rem;margin-top:1.7rem;max-width:46ch;}
+  .slide.title .tp{display:flex;gap:.85rem;align-items:baseline;border-left:2px solid var(--gold);background:rgba(212,161,85,.08);border-radius:0 9px 9px 0;padding:.6rem .9rem;}
+  .slide.title .tpn{font-family:var(--mono);font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--gold-l);white-space:nowrap;flex:none;}
+  .slide.title .tp .tpd{font-size:.95rem;color:var(--ink);line-height:1.36;}
+
+  /* section divider slides */
+  .slide.divider{justify-content:center;background:radial-gradient(130% 100% at 80% 12%, var(--navy2) 0%, var(--navy) 62%);}
+  .slide.divider .dnum{font-family:var(--mono);font-size:.92rem;letter-spacing:.34em;text-transform:uppercase;color:var(--gold);margin-bottom:1.2rem;display:flex;align-items:center;gap:.7em;}
+  .slide.divider .dnum::before{content:"";width:34px;height:1px;background:var(--gold);}
+  .slide.divider h1{font-size:clamp(2.3rem,5.2vw,4rem);max-width:22ch;}
+  .slide.divider h1 em{font-style:italic;color:var(--gold-l);}
+  .slide.divider .dsub{font-size:clamp(1rem,1.5vw,1.22rem);color:var(--ink-dim);max-width:56ch;margin-top:1.1rem;line-height:1.45;}
+  .slide.divider .dlist{display:flex;flex-wrap:wrap;gap:.55rem;margin-top:1.7rem;max-width:74ch;}
+  .slide.divider .dlist span{font-family:var(--mono);font-size:.82rem;color:var(--ink);background:var(--navy2);border:1px solid var(--line);border-radius:20px;padding:.4rem .85rem;}
+
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="hint">← → навигация · N — заметки · F — во весь экран</div>
+<div class="deck" id="deck">
+
+<!-- 1 TITLE -->
+<section class="slide title" data-notes="Поприветствуйте зал. Тезис обзора: к концу вы будете понимать, что такое LLM, чем модели отличаются, какие бывают, как до них дотянуться и сколько это стоит. Без математики и внутренностей — только то, что нужно для работы.">
+  <div class="brand"><span class="dot"></span>Agenticum</div>
+  <div class="eyebrow">Серия тренингов · команда ОТР · 29 июня 2026</div>
+  <h1>День 1.</h1>
+  <p class="title-sub">Большие языковые модели, RAG и промптинг — с нуля.</p>
+  <div class="title-parts">
+    <div class="tp"><span class="tpn">Часть&nbsp;I</span><span class="tpd"><b>LLM:</b> что это, чем различаются, какие бывают, доступ и цена</span></div>
+    <div class="tp"><span class="tpn">Часть&nbsp;II</span><span class="tpd"><b>RAG:</b> как подключить к модели ваши документы и данные</span></div>
+    <div class="tp"><span class="tpn">Часть&nbsp;III</span><span class="tpd"><b>Промптинг:</b> как управлять ИИ — контекст, факты, критика, мультимедиа, код</span></div>
+  </div>
+</section>
+
+<!-- DIVIDER: LLM -->
+<section class="slide divider" data-notes="Первая часть — фундамент. Что такое языковая модель, чем модели различаются, какие бывают, как их сравнивают, как получить доступ и сколько это стоит. Без математики — только то, что нужно для работы.">
+  <div class="dnum">Раздел 1</div>
+  <h1><em>LLM</em> — большие языковые модели</h1>
+  <p class="dsub">Что это, чем различаются и как до них дотянуться.</p>
+  <div class="dlist">
+    <span>Что такое LLM</span>
+    <span>Параметры моделей</span>
+    <span>Виды моделей</span>
+    <span>Сравнение моделей</span>
+    <span>Доступ к моделям</span>
+    <span>Ценообразование</span>
+  </div>
+</section>
+
+<!-- 3 WHAT IS LLM -->
+<section class="slide bg" style="--bgimg:url('bg3.png')" data-notes="Главная метафора — мощное автодополнение. Наберите в телефоне «Я иду…», он предложит «домой». LLM делает то же, но обучена на масштабе всего интернета. Ключевая мысль: она не достаёт готовый факт, а каждый раз заново собирает вероятное продолжение.">
+  <div class="eyebrow">Что такое LLM</div>
+  <h2>Что такое <em>языковая модель</em></h2>
+  <p class="lead">Программа, которая продолжает текст: по словам угадывает самое вероятное продолжение и так собирает ответ.</p>
+  <ul class="points">
+    <li>Обучена на <b>огромном объёме текстов</b> — фактически на большей части интернета</li>
+    <li><b>Не хранит факты как база данных</b> и не ищет в сети — ответ генерируется заново каждый раз</li>
+    <li>Работает с обычным текстом на входе и выходе — поэтому <b>управлять ей можно простыми словами</b></li>
+  </ul>
+  <div class="callout">Проще всего представить как <b>очень мощное автодополнение</b>, обученное на всём интернете.</div>
+  <div class="predict">
+    <span class="seed">«Небо сегодня …»</span>
+    <span class="arr2">→</span>
+    <div class="opt">
+      <span>голубое <b>62%</b></span>
+      <span>ясное <b>20%</b></span>
+      <span>хмурое <b>11%</b></span>
+    </div>
+  </div>
+</section>
+
+<!-- 4 KEY TRAITS -->
+<section class="slide bg" style="--bgimg:url('bg2.png')" data-notes="Три особенности, из-за которых модель ведёт себя не как обычная программа. Вероятностность: тот же вопрос дважды — чуть разный ответ. Галлюцинации: уверенный тон не равно правда, особенно цифры, цитаты, ссылки. Дата отсечки: свежего не знает без веб-поиска. Это рамка доверия ко всему дальнейшему.">
+  <div class="eyebrow">Что такое LLM</div>
+  <h2>Особенности, которые важно <em>понимать</em></h2>
+  <ul class="points">
+    <li><b>Ответы не повторяются дословно.</b> Модель вероятностная — на один и тот же вопрос каждый раз даёт чуть другой ответ</li>
+    <li><b>Может уверенно ошибаться («галлюцинации»).</b> Выдаёт правдоподобное, а не обязательно верное — цифры, цитаты и ссылки нужно проверять</li>
+    <li><b>Знает мир только до даты обучения.</b> О свежих событиях не в курсе, пока не подключён веб-поиск</li>
+  </ul>
+  <div class="qa">
+    <div class="bubble q"><span class="tag">Запрос</span>Кто автор романа «Тихий восход над Невой»?</div>
+    <div class="bubble a"><span class="tag">Ответ — звучит уверенно, но выдуман</span>«Тихий восход над Невой» — роман Константина Фёдорова, 1979 год. <span class="nb">(такой книги не существует — модель придумала и название, и автора, и год)</span></div>
+  </div>
+</section>
+
+<!-- 5 PARAMETERS -->
+<section class="slide" data-notes="По этим характеристикам модели и различаются. Размер — число параметров, мера «ёмкости». Контекст — сколько текста удержит за раз, считается в токенах (токен ≈ ¾ слова). Модальности — что понимает помимо текста. Рассуждение — может ли «подумать» перед ответом: модели с этим режимом разбивают задачу на шаги и точнее в сложном. Тип доступа — проприетарная или открытая. Дата знаний — граница актуальности.">
+  <div class="eyebrow">Чем характеризуются</div>
+  <h2>Параметры <em>модели</em></h2>
+  <p class="lead">По этим характеристикам модели и отличаются друг от друга.</p>
+  <table>
+    <tr><th>Параметр</th><th>Что это значит</th></tr>
+    <tr><td><b>Размер</b><br>(число параметров)</td><td>Сколько «настроек» внутри модели — в миллиардах. Больше — обычно способнее, но дороже и медленнее</td></tr>
+    <tr><td><b>Контекстное окно</b></td><td>Сколько текста модель удерживает за один разговор. Считается в токенах (1 токен ≈ ¾ слова); у крупных моделей — от 200 тыс. до нескольких миллионов</td></tr>
+    <tr><td><b>Модальности</b></td><td>Какие данные понимает помимо текста: изображения, аудио, видео</td></tr>
+    <tr><td><b>Умеет рассуждать</b></td><td>Может ли «подумать» перед ответом — разложить задачу на шаги. Такие модели точнее в сложных задачах, но медленнее и дороже</td></tr>
+    <tr><td><b>Тип доступа</b></td><td>Проприетарная (только через сервис вендора) или открытая (веса можно скачать и запустить локально)</td></tr>
+    <tr><td><b>Дата знаний</b></td><td>До какого момента модель знает мир; всё, что появилось позже, — только через веб-поиск</td></tr>
+  </table>
+  <div class="tok"><span class="w">«промптинг»</span><span class="arrt">→</span><span class="c">про</span><span class="c">мпт</span><span class="c">инг</span><span class="cap">— одно слово ≈ 3 токена</span></div>
+</section>
+
+<!-- 6 PROPRIETARY VS OPEN -->
+<section class="slide" data-notes="Главное деление на рынке — можно ли скачать саму модель. Проприетарные: топ-качество и простой старт, но данные уходят вендору и вы от него зависите. Открытые: веса у вас, полный контроль и приватность, но нужна своя инфраструктура и люди. Для бизнеса это выбор между удобством и контролем.">
+  <div class="eyebrow">Какие бывают</div>
+  <h2>Проприетарные и <em>открытые</em> модели</h2>
+  <p class="lead">Главное деление — можно ли скачать саму модель и запустить её у себя.</p>
+  <div class="compare">
+    <div class="col">
+      <div class="schema"><svg viewBox="0 0 120 58" aria-hidden="true"><rect x="3" y="23" width="15" height="13" rx="2" class="s"/><line x1="20" y1="29" x2="46" y2="29" class="s"/><polyline points="40,24 47,29 40,34" class="s"/><path d="M64 45 a13 13 0 0 1 1 -24 a15 15 0 0 1 28 4 a11 11 0 0 1 -2 20 z" class="s"/><circle cx="80" cy="32" r="4.5" class="f"/></svg><span class="cap">ваши данные уходят в облако вендора — модель живёт там</span></div>
+      <h3>Проприетарные</h3>
+      <p>Доступны только через сервис или API вендора — <a href="https://chatgpt.com" target="_blank" rel="noopener">GPT</a>, <a href="https://claude.ai" target="_blank" rel="noopener">Claude</a>, <a href="https://gemini.google.com" target="_blank" rel="noopener">Gemini</a>.</p>
+      <p class="dim">Топ-качество и простой старт. Но данные уходят вендору, и вы зависите от него.</p>
+    </div>
+    <div class="col">
+      <div class="schema"><svg viewBox="0 0 120 58" aria-hidden="true"><rect x="32" y="9" width="56" height="36" rx="4" class="s"/><line x1="48" y1="51" x2="72" y2="51" class="s"/><line x1="60" y1="45" x2="60" y2="51" class="s"/><circle cx="60" cy="27" r="6" class="f"/></svg><span class="cap">модель скачана в ваш периметр — данные не уходят</span></div>
+      <h3>Открытые (open-source)</h3>
+      <p>Веса модели можно скачать и запустить локально — <a href="https://www.llama.com" target="_blank" rel="noopener">Llama</a>, <a href="https://chat.qwen.ai" target="_blank" rel="noopener">Qwen</a>, <a href="https://www.deepseek.com" target="_blank" rel="noopener">DeepSeek</a>, <a href="https://mistral.ai" target="_blank" rel="noopener">Mistral</a>.</p>
+      <p class="dim">Полный контроль и приватность. Но нужна своя инфраструктура и специалисты.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 7 MODEL EXAMPLES -->
+<section class="slide" data-notes="Узнаваемые представители обеих групп — это примеры, а не рейтинг: лидерство меняется каждый месяц. Обратите внимание: Gemini сильнее всех в мультимодальности (видео и аудио), Claude — в коде, открытые модели догнали закрытые по многим задачам. Данные на июнь 2026.">
+  <div class="eyebrow">Какие бывают</div>
+  <h2>Примеры <em>моделей</em></h2>
+  <p class="lead">Это не рейтинг, а узнаваемые представители обеих групп — на июнь 2026.</p>
+  <table>
+    <tr><th>Модель</th><th>Создатель</th><th>Контекст</th><th>Понимает</th><th>Рассуждение</th></tr>
+    <tr class="group"><td colspan="5">Проприетарные</td></tr>
+    <tr><td><b><a href="https://chatgpt.com" target="_blank" rel="noopener">GPT</a></b></td><td><a href="https://openai.com" target="_blank" rel="noopener">OpenAI</a></td><td>сотни тыс.</td><td>текст, изображения, аудио</td><td>да</td></tr>
+    <tr><td><b><a href="https://claude.ai" target="_blank" rel="noopener">Claude</a></b></td><td><a href="https://www.anthropic.com" target="_blank" rel="noopener">Anthropic</a></td><td>1 млн</td><td>текст, изображения</td><td>да</td></tr>
+    <tr><td><b><a href="https://gemini.google.com" target="_blank" rel="noopener">Gemini</a></b></td><td><a href="https://ai.google" target="_blank" rel="noopener">Google</a></td><td>1 млн</td><td>текст, изображения, аудио, видео</td><td>да</td></tr>
+    <tr class="group"><td colspan="5">Открытые</td></tr>
+    <tr><td><b><a href="https://www.llama.com" target="_blank" rel="noopener">Llama</a></b></td><td><a href="https://ai.meta.com" target="_blank" rel="noopener">Meta</a></td><td>очень большой</td><td>текст, изображения</td><td>да</td></tr>
+    <tr><td><b><a href="https://chat.qwen.ai" target="_blank" rel="noopener">Qwen</a></b></td><td><a href="https://www.alibabacloud.com" target="_blank" rel="noopener">Alibaba</a></td><td>большой</td><td>текст, изображения</td><td>да</td></tr>
+    <tr><td><b><a href="https://www.deepseek.com" target="_blank" rel="noopener">DeepSeek</a></b></td><td><a href="https://www.deepseek.com" target="_blank" rel="noopener">DeepSeek</a></td><td>большой</td><td>текст</td><td>да</td></tr>
+    <tr><td><b><a href="https://mistral.ai" target="_blank" rel="noopener">Mistral</a></b></td><td><a href="https://mistral.ai" target="_blank" rel="noopener">Mistral AI</a></td><td>средний</td><td>текст, изображения</td><td>да</td></tr>
+  </table>
+</section>
+
+<!-- 8 BENCHMARKS: WHAT -->
+<section class="slide" data-notes="Бенчмарк — это стандартизированный экзамен для моделей. Прогнали модель через набор заданий, посчитали долю правильных — получили число, по которому модели можно сравнивать. Главная мысль для зала: тестов много, и каждый меряет своё умение. Пробегитесь по таблице по областям — знания, математика, код, картинки, длинный контекст, агенты.">
+  <div class="eyebrow">Как сравнивают модели</div>
+  <h2>Что такое <em>бенчмарки</em></h2>
+  <p class="lead">Бенчмарк — стандартный тест: модель прогоняют через набор заданий и считают долю правильных ответов. Так модели сравнивают объективно.</p>
+  <table>
+    <tr><th>Область</th><th>Известные тесты</th><th>Что проверяют</th></tr>
+    <tr><td><b>Знания и рассуждение</b></td><td>MMLU, GPQA</td><td>вопросы по десяткам предметов — вплоть до уровня PhD</td></tr>
+    <tr><td><b>Математика</b></td><td>AIME, MATH</td><td>олимпиадные и конкурсные задачи</td></tr>
+    <tr><td><b>Программирование</b></td><td>SWE-bench, HumanEval</td><td>решение реальных задач с GitHub, написание кода</td></tr>
+    <tr><td><b>Картинки и графики</b></td><td>MMMU</td><td>вопросы по изображениям, диаграммам и графикам</td></tr>
+    <tr><td><b>Длинный контекст</b></td><td>RULER</td><td>удержание смысла в очень длинном тексте</td></tr>
+    <tr><td><b>Агенты и инструменты</b></td><td>BFCL, Arena-Hard</td><td>вызов инструментов, сложные многошаговые инструкции</td></tr>
+  </table>
+</section>
+
+<!-- 9 BENCHMARKS: HOW TO READ -->
+<section class="slide bg" style="--bgimg:url('bg3.png')" data-notes="Критическое чтение — самое важное для консультанта, чтобы не повестись на красивую цифру. Один тест меряет одно умение. Загрязнение: задачи теста могли попасть в обучающие данные, и балл завышен. Насыщение: MMLU у всех топов уже за 90% — тест больше не различает модели, поэтому появляются новые «защищённые от списывания» тесты вроде LiveCodeBench. Вывод: смотрите несколько тестов под свою задачу, а не один общий балл.">
+  <div class="eyebrow">Как сравнивают модели</div>
+  <h2>Как читать бенчмарки <em>критически</em></h2>
+  <p class="lead">Высокий балл в одном тесте не значит, что модель подойдёт под вашу задачу.</p>
+  <ul class="points">
+    <li><b>Один тест — одно умение.</b> Модель может быть сильна в коде и слаба в математике</li>
+    <li><b>Загрязнение данных.</b> Задачи теста могли попасть в обучение модели — тогда балл завышен</li>
+    <li><b>Насыщение.</b> Топ-модели набирают в старых тестах больше 90% (например, MMLU) — тест перестаёт различать</li>
+    <li><b>Быстрое устаревание.</b> Появляются новые, защищённые от списывания тесты (LiveCodeBench)</li>
+  </ul>
+  <div class="callout">Смотрите <b>несколько тестов под свою задачу</b>, а не один общий балл.</div>
+</section>
+
+<!-- 10 BENCHMARKS: INTERACTIVE -->
+<section class="slide" data-notes="Интерактивный слайд: четыре кнопки сверху переключают показатель — столбцы переупорядочиваются. Главное для зала: лидер меняется от теста к тесту. По общему «уму» (AA Index) впереди Claude Opus 4.8 и GPT-5.5; по знаниям (GPQA) — Gemini 3.1 Pro; по коду (SWE-bench) — Claude Opus 4.8; по арене (Elo) — GPT-5.5. Grok 4.3 присутствует на индексе и сидит ниже флагманов. «Нет данных» означает, что источник не приводит эту модель на конкретном тесте — мы честно не подставляем чужие цифры. Источники: Artificial Analysis (индекс) и llm-stats.com (GPQA, SWE-bench, арена), снимок 06.2026. Кнопки не листают слайд; листают стрелки.">
+  <div class="eyebrow">Как сравнивают модели</div>
+  <h2>Лидеры по разным <em>бенчмаркам</em></h2>
+  <p class="lead">Переключите показатель — и места поменяются. «Лучшей во всём» модели не существует.</p>
+  <div class="bench" onclick="event.stopPropagation()">
+    <div class="bench-tabs" id="benchTabs"></div>
+    <div class="bench-chart" id="benchChart"></div>
+    <div class="bench-note" id="benchNote"></div>
+  </div>
+</section>
+<script>
+(function(){
+  const BENCH={
+    order:['index','gpqa','swe','arena'],
+    label:{index:'Общий ум · AA Index',gpqa:'Знания · GPQA',swe:'Код · SWE-bench',arena:'Арена · Elo'},
+    full:{index:'Artificial Analysis Intelligence Index — усреднённый «общий ум» по набору тестов',
+          gpqa:'GPQA Diamond — вопросы уровня PhD по физике, химии и биологии',
+          swe:'SWE-bench Verified — решение реальных задач разработки с GitHub',
+          arena:'Code Arena — рейтинг по «дуэлям» моделей (Elo)'},
+    src:{index:'Artificial Analysis',gpqa:'llm-stats.com',swe:'llm-stats.com',arena:'llm-stats.com'},
+    floor:{index:30,gpqa:88,swe:74,arena:1250},
+    unit:{index:'',gpqa:'%',swe:'%',arena:''},
+    models:[
+      {n:'Claude Opus 4.8',index:56,gpqa:93.6,swe:88.6,arena:1569},
+      {n:'GPT-5.5',index:55,gpqa:93.6,swe:null,arena:2124},
+      {n:'Claude Opus 4.7',index:54,gpqa:94.2,swe:87.6,arena:1920},
+      {n:'Gemini 3.1 Pro',index:46,gpqa:94.3,swe:80.6,arena:2119},
+      {n:'GLM-5.2',index:51,gpqa:91.2,swe:null,arena:null},
+      {n:'Qwen 3.7 Max',index:46,gpqa:92.4,swe:80.4,arena:1698},
+      {n:'DeepSeek V4',index:44,gpqa:90.1,swe:80.6,arena:1304},
+      {n:'Kimi K2.6',index:43,gpqa:90.5,swe:80.2,arena:1557},
+      {n:'Grok 4.3',index:38,gpqa:null,swe:null,arena:null},
+      {n:'GPT-5.4',index:null,gpqa:92.8,swe:null,arena:1744},
+      {n:'Gemini 3 Pro',index:null,gpqa:91.9,swe:76.2,arena:1579},
+      {n:'Claude Sonnet 4.6',index:null,gpqa:89.9,swe:79.6,arena:1679}
+    ]
+  };
+  const ROW=34;
+  const tabs=document.getElementById('benchTabs');
+  const chart=document.getElementById('benchChart');
+  const note=document.getElementById('benchNote');
+  if(!chart) return;
+  chart.style.height=(BENCH.models.length*ROW)+'px';
+  const rows={};
+  BENCH.models.forEach(m=>{
+    const r=document.createElement('div');r.className='bench-row';
+    r.innerHTML='<div class="name">'+m.n+'</div><div class="barwrap"><div class="bar"></div><div class="val"></div></div>';
+    chart.appendChild(r);rows[m.n]=r;
+  });
+  BENCH.order.forEach(k=>{
+    const b=document.createElement('button');b.textContent=BENCH.label[k];
+    b.onclick=function(){render(k);};
+    tabs.appendChild(b);
+  });
+  function render(k){
+    [...tabs.children].forEach((b,i)=>b.classList.toggle('on',BENCH.order[i]===k));
+    const fl=BENCH.floor[k];
+    const have=BENCH.models.filter(m=>m[k]!=null).sort((a,b)=>b[k]-a[k]);
+    const none=BENCH.models.filter(m=>m[k]==null);
+    const max=have.length?have[0][k]:1;
+    have.concat(none).forEach((m,rank)=>{
+      const r=rows[m.n];
+      r.style.transform='translateY('+(rank*ROW)+'px)';
+      const bar=r.querySelector('.bar');const val=r.querySelector('.val');
+      if(m[k]==null){
+        bar.style.width='0%';
+        val.style.left='.5rem';
+        val.textContent='нет данных';val.classList.add('nd');
+      }else{
+        const w=Math.max(4,(m[k]-fl)/(max-fl)*100);
+        bar.style.width=w+'%';
+        val.style.left='calc('+w+'% + .5rem)';
+        val.textContent=m[k]+BENCH.unit[k];val.classList.remove('nd');
+      }
+    });
+    note.textContent='Показатель: '+BENCH.full[k]+'. Источник: '+BENCH.src[k]+', снимок 06.2026. «Нет данных» — модель не представлена в источнике на этом тесте.';
+  }
+  render('index');
+})();
+</script>
+
+<!-- 8 ACCESS METHODS -->
+<section class="slide" data-notes="Способы дотянуться до модели — от готового чата до запуска на своём железе. Важно различать два вида API: напрямую у вендора (один поставщик) и через агрегатор — один ключ ко многим моделям сразу. OpenRouter даёт доступ к сотням моделей разных вендоров через единый интерфейс, Hugging Face — главная площадка открытых моделей. Локальный запуск разберём отдельно на следующем слайде.">
+  <div class="eyebrow">Как получить доступ</div>
+  <h2>Способы доступа <em>к модели</em></h2>
+  <p class="lead">От готового чата в браузере до запуска модели на своём компьютере.</p>
+  <div class="spectrum">
+    <div class="sp-stops">
+      <div class="stop"><i></i><span>чат</span></div>
+      <div class="stop"><i></i><span>приложение</span></div>
+      <div class="stop"><i></i><span>CLI</span></div>
+      <div class="stop"><i></i><span>API вендора</span></div>
+      <div class="stop"><i></i><span>агрегатор</span></div>
+      <div class="stop"><i></i><span>локально</span></div>
+    </div>
+    <div class="sp-axis"><span>← проще начать</span><span>больше контроля и приватности →</span></div>
+  </div>
+  <table>
+    <tr><th>Способ</th><th>Что это</th><th>Примеры</th></tr>
+    <tr><td><b>Веб-чат</b></td><td>чат в браузере, ничего не нужно ставить</td><td><a href="https://chatgpt.com" target="_blank" rel="noopener">chatgpt.com</a>, <a href="https://claude.ai" target="_blank" rel="noopener">claude.ai</a>, <a href="https://gemini.google.com" target="_blank" rel="noopener">gemini.google.com</a></td></tr>
+    <tr><td><b>Приложение</b></td><td>программа на компьютере или телефоне</td><td><a href="https://chatgpt.com" target="_blank" rel="noopener">ChatGPT</a>, <a href="https://claude.ai" target="_blank" rel="noopener">Claude</a>, <a href="https://lmstudio.ai" target="_blank" rel="noopener">LM Studio</a></td></tr>
+    <tr><td><b>Командная строка</b></td><td>запуск из терминала, удобно для разработки</td><td><a href="https://ollama.com" target="_blank" rel="noopener">Ollama</a>, <a href="https://claude.com/product/claude-code" target="_blank" rel="noopener">Claude Code</a></td></tr>
+    <tr><td><b>API вендора</b></td><td>программный доступ к моделям одного поставщика</td><td><a href="https://openai.com" target="_blank" rel="noopener">OpenAI</a>, <a href="https://www.anthropic.com" target="_blank" rel="noopener">Anthropic</a>, <a href="https://ai.google" target="_blank" rel="noopener">Google</a></td></tr>
+    <tr><td><b>API через агрегатор</b></td><td>один ключ ко многим моделям разных вендоров</td><td><a href="https://openrouter.ai" target="_blank" rel="noopener">OpenRouter</a>, <a href="https://huggingface.co" target="_blank" rel="noopener">Hugging Face</a></td></tr>
+    <tr><td><b>Локальный запуск</b></td><td>модель работает на твоём железе</td><td><a href="https://ollama.com" target="_blank" rel="noopener">Ollama</a>, <a href="https://lmstudio.ai" target="_blank" rel="noopener">LM Studio</a>, <a href="https://jan.ai" target="_blank" rel="noopener">Jan</a></td></tr>
+  </table>
+</section>
+
+<!-- 9 LOCAL RUN -->
+<section class="slide" data-notes="Локальный запуск подробнее — частый вопрос про приватность. Готовые продукты для конечного пользователя: Ollama (одна команда — и модель работает), LM Studio (то же с окном и каталогом), Jan и GPT4All (бесплатные приложения «всё в одном»). Сами модели скачивают с Hugging Face — крупнейшего каталога открытых моделей, своего рода «GitHub для ИИ». На обычном ноутбуке идут небольшие модели; большие требуют мощной видеокарты. А кому локальный запуск не нужен — те же открытые модели доступны в облаке через OpenRouter: один ключ ко многим моделям, оплата по токенам.">
+  <div class="eyebrow">Как получить доступ</div>
+  <h2>Запуск на <em>своём компьютере</em></h2>
+  <p class="lead">Открытую модель можно скачать и запустить локально — данные никуда не уходят.</p>
+  <ul class="points">
+    <li><b><a href="https://ollama.com" target="_blank" rel="noopener">Ollama</a></b> — самый простой способ: одна команда, и модель работает; есть готовый API для приложений</li>
+    <li><b><a href="https://lmstudio.ai" target="_blank" rel="noopener">LM Studio</a></b> — то же, но с окном и встроенным каталогом: выбрал модель, скачал, общаешься</li>
+    <li><b><a href="https://jan.ai" target="_blank" rel="noopener">Jan</a>, <a href="https://github.com/nomic-ai/gpt4all" target="_blank" rel="noopener">GPT4All</a></b> — бесплатные приложения «всё в одном» для тех, кто не программирует</li>
+    <li class="note">Сами модели хранятся на <a href="https://huggingface.co" target="_blank" rel="noopener">Hugging Face</a> — бесплатном «складе» открытых моделей; Ollama и LM Studio качают их оттуда. А если своего железа нет — те же открытые модели доступны в облаке через <a href="https://openrouter.ai" target="_blank" rel="noopener">OpenRouter</a>: один ключ ко многим, оплата по токенам.</li>
+  </ul>
+  <div class="ladder">
+    <div class="step"><div class="sz">7–8B</div><div class="arr">↓</div><div class="hw">обычный ноутбук</div><div class="hwsub">8–16 ГБ памяти</div></div>
+    <div class="step"><div class="sz">~32B</div><div class="arr">↓</div><div class="hw">мощная видеокарта</div><div class="hwsub">24+ ГБ видеопамяти</div></div>
+    <div class="step"><div class="sz">70B+</div><div class="arr">↓</div><div class="hw">сервер</div><div class="hwsub">несколько GPU</div></div>
+  </div>
+</section>
+
+<!-- 10 PRICING -->
+<section class="slide bg" style="--bgimg:url('bg3.png')" data-notes="Сколько это стоит. У проприетарных платишь за токены — отдельно за входные (твой запрос плюс контекст) и выходные (ответ модели), выходные дороже. У открытых моделей токены условно бесплатны: их можно хостить очень дёшево или запустить у себя, платишь за железо. В таблице — ориентиры на июнь 2026 для трёх ведущих проприетарных и трёх открытых моделей; разрыв в цене — десятки раз. Цены быстро падают, точные смотрите у вендора.">
+  <div class="eyebrow">Цены</div>
+  <h2>Сколько это <em>стоит</em></h2>
+  <p class="lead">У проприетарных моделей платят за токены, у открытых — за своё железо. Разрыв в цене — в десятки раз.</p>
+  <ul class="points">
+    <li>Оплата <b>по токенам</b> — отдельно за входные (запрос + контекст) и выходные (ответ); выходные дороже в 2–5 раз</li>
+    <li>Открытые модели можно <b>хостить за копейки или запустить у себя</b> — токены условно бесплатны</li>
+  </ul>
+  <table>
+    <tr><th>Модель</th><th>Тип</th><th>Вход / 1М</th><th>Выход / 1М</th></tr>
+    <tr><td><b>GPT-5.5</b> · OpenAI</td><td>проприетарная</td><td>$5</td><td>$30</td></tr>
+    <tr><td><b>Claude Opus 4.8</b> · Anthropic</td><td>проприетарная</td><td>$5</td><td>$25</td></tr>
+    <tr><td><b>Gemini 2.5 Pro</b> · Google</td><td>проприетарная</td><td>$1,25</td><td>$10</td></tr>
+    <tr><td><b>DeepSeek V4</b></td><td>открытая</td><td>$0,14</td><td>$0,28</td></tr>
+    <tr><td><b>Llama 4</b> · Meta</td><td>открытая</td><td>$0,15</td><td>$0,60</td></tr>
+    <tr><td><b>Qwen3 Max</b> · Alibaba</td><td>открытая</td><td>$0,78</td><td>$3,90</td></tr>
+  </table>
+  <div class="calc">Цены за 1 млн токенов, ориентир на <b>06.2026</b>. Открытые модели — через хостинг-провайдера или бесплатно на своём железе. Точные цены зависят от версии и длины контекста — см. источники.</div>
+</section>
+
+<!-- DIVIDER: RAG -->
+<section class="slide divider" data-notes="Вторая часть — RAG. Как дать модели доступ к вашим данным: что это, как устроен поиск, что такое эмбеддинги и векторные базы, какими инструментами это собирают и когда RAG действительно нужен.">
+  <div class="dnum">Раздел 2</div>
+  <h1><em>RAG</em> — знания и данные</h1>
+  <p class="dsub">Retrieval-Augmented Generation — «генерация с поиском»: модель отвечает, опираясь на ваши документы.</p>
+  <div class="dlist">
+    <span>Что такое RAG</span>
+    <span>Как это работает</span>
+    <span>Эмбеддинги</span>
+    <span>Векторные базы</span>
+    <span>Инструменты</span>
+    <span>Когда применять</span>
+  </div>
+</section>
+
+<!-- R1 RAG: WHAT -->
+<section class="slide" data-notes="RAG не делает модель умнее — он даёт ей доступ к вашим данным в момент ответа. Самый частый корпоративный сценарий — ассистент по внутренним документам. Аналогия: экзамен с открытой книгой.">
+  <div class="eyebrow">RAG · что это</div>
+  <h2>Что такое <em>RAG</em></h2>
+  <div class="split">
+    <div class="main">
+      <p class="lead">RAG — «генерация с поиском»: перед ответом система находит нужные фрагменты в вашей базе знаний и отдаёт их модели как контекст.</p>
+      <ul class="points">
+        <li>Закрывает три слабых места LLM: <b>не знает ваших документов</b>, не знает свежего, уверенно выдумывает</li>
+        <li>Модель отвечает <b>не «из головы»</b>, а опираясь на найденные куски ваших данных — со ссылкой на источник</li>
+        <li>База знаний живёт <b>отдельно</b> — её можно обновлять без переобучения модели</li>
+      </ul>
+      <div class="flow">
+        <span class="node">вопрос</span><span class="arr">→</span>
+        <span class="node hl">поиск в базе</span><span class="arr">→</span>
+        <span class="node">фрагменты</span><span class="arr">→</span>
+        <span class="node">LLM</span><span class="arr">→</span>
+        <span class="node">ответ + ссылки</span>
+      </div>
+    </div>
+    <div class="terms">
+      <div class="terms-h">Термины</div>
+      <div class="term"><div class="t">RAG</div><div class="d">Retrieval-Augmented Generation — модель отвечает, опираясь на найденные в вашей базе фрагменты.</div><div class="ex">напр.: ассистент по внутренним регламентам компании</div></div>
+      <div class="term"><div class="t">Контекст</div><div class="d">Текст, который кладут модели во вход вместе с вопросом.</div><div class="ex">напр.: 3 абзаца из инструкции, добавленные к вопросу</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- R2 RAG: PIPELINE -->
+<section class="slide" data-notes="Два этапа. Подчеркните: ошибки RAG чаще в поиске, чем в модели. Если ответ плохой — обычно дело в нарезке документов или в том, что нужный фрагмент просто не нашёлся.">
+  <div class="eyebrow">RAG · как устроено</div>
+  <h2>Как работает <em>RAG</em></h2>
+  <p class="lead">Два этапа: один раз готовим базу, дальше — поиск при каждом вопросе.</p>
+  <div class="phase"><span class="plabel">Подготовка · один раз</span>
+    <div class="flow">
+      <span class="node">документы</span><span class="arr">→</span>
+      <span class="node hl">нарезка на чанки</span><span class="arr">→</span>
+      <span class="node hl">эмбеддинги</span><span class="arr">→</span>
+      <span class="node">векторная база</span>
+    </div>
+  </div>
+  <div class="phase"><span class="plabel">Запрос · каждый раз</span>
+    <div class="flow">
+      <span class="node">вопрос</span><span class="arr">→</span>
+      <span class="node">вектор</span><span class="arr">→</span>
+      <span class="node hl">поиск похожих</span><span class="arr">→</span>
+      <span class="node hl">ранжирование</span><span class="arr">→</span>
+      <span class="node">модель</span><span class="arr">→</span>
+      <span class="node">ответ</span>
+    </div>
+  </div>
+  <div class="termstrip">
+    <div class="term"><div class="t">Индексация</div><div class="d">Однократная подготовка базы: документы заранее режут и превращают в вектора.</div><div class="ex">напр.: загрузили 500 PDF — система разобрала их один раз</div></div>
+    <div class="term"><div class="t">Чанк (chunk)</div><div class="d">Фрагмент документа; база ищет и возвращает именно его, а не файл целиком.</div><div class="ex">напр.: один пункт договора, а не весь договор</div></div>
+  </div>
+</section>
+
+<!-- R3 RAG: EMBEDDINGS -->
+<section class="slide" data-notes="Без математики. Образ: текст → точка в пространстве смыслов, рядом — похожее по смыслу. Эмбеддинги делает отдельная модель, обычно небольшая и дешёвая. Открытые модели эмбеддингов почти не уступают проприетарным.">
+  <div class="eyebrow">RAG · ключевые понятия</div>
+  <h2>Эмбеддинги и поиск <em>по смыслу</em></h2>
+  <div class="split">
+    <div class="main">
+      <p class="lead">Главная идея под капотом RAG — искать <b>по смыслу</b>, а не по точным словам.</p>
+      <ul class="points">
+        <li>Запрос «как вернуть деньги» находит документ «политика возврата» — даже если слова «деньги» в нём нет</li>
+        <li>Поиск идёт по <b>близости векторов</b>, а не по совпадению слов</li>
+      </ul>
+      <div class="qa">
+        <div class="bubble q"><span class="tag">Запрос</span>починить кран</div>
+        <div class="bubble a"><span class="tag">Находит по смыслу</span>«Устранение протечки смесителя» <span class="nb">(ни одного общего слова — но смысл один)</span></div>
+      </div>
+      <p class="srcline">Модели эмбеддингов: открытые — <a href="https://sbert.net" target="_blank" rel="noopener">sentence-transformers</a>, <a href="https://github.com/FlagOpen/FlagEmbedding" target="_blank" rel="noopener">BGE</a>, <a href="https://jina.ai" target="_blank" rel="noopener">Jina</a>; проприетарные — <a href="https://platform.openai.com" target="_blank" rel="noopener">OpenAI</a>, <a href="https://cohere.com" target="_blank" rel="noopener">Cohere</a>, <a href="https://www.voyageai.com" target="_blank" rel="noopener">Voyage AI</a>.</p>
+    </div>
+    <div class="terms">
+      <div class="terms-h">Термины</div>
+      <div class="term"><div class="t">Эмбеддинг</div><div class="d">Текст в виде вектора чисел; близкие по смыслу тексты — близкие вектора.</div><div class="ex">напр.: «машина» и «автомобиль» оказываются рядом</div></div>
+      <div class="term"><div class="t">Вектор</div><div class="d">Список чисел — «координаты смысла» текста.</div><div class="ex">напр.: [0.12, −0.40, …] — сотни чисел</div></div>
+      <div class="term"><div class="t">Ранжирование · reranking</div><div class="d">Отбор лучшего из найденного: из десятка фрагментов оставляют самые подходящие.</div><div class="ex">напр.: из 20 абзацев — топ-3 в ответ</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- R4 RAG: VECTOR VS SQL -->
+<section class="slide" data-notes="Снимите ложную дилемму «что лучше». Векторная база не заменяет бухгалтерскую СУБД — она решает задачу, которую SQL делает плохо: поиск по смыслу. Многие продукты теперь умеют и то, и другое сразу.">
+  <div class="eyebrow">RAG · базы данных</div>
+  <h2>Векторная база <em>vs</em> обычная</h2>
+  <p class="lead">Векторная база отвечает на другой вопрос, чем привычная SQL-база.</p>
+  <table>
+    <tr><th>Критерий</th><th>Традиционная (SQL)</th><th>Векторная</th></tr>
+    <tr><td><b>Что ищет</b></td><td>точное совпадение, диапазоны, фильтры</td><td>ближайшее <b>по смыслу</b></td></tr>
+    <tr><td><b>Как хранит</b></td><td>строки и столбцы, значения полей</td><td>вектора (эмбеддинги) + метаданные</td></tr>
+    <tr><td><b>Запрос</b></td><td>SELECT … WHERE id = 42</td><td>«дай k самых похожих» (kNN / ANN)</td></tr>
+    <tr><td><b>Пример</b></td><td>«заказы клиента №42»</td><td>«фрагменты про возврат денег»</td></tr>
+    <tr><td><b>Сильна в</b></td><td>учёт, отчётность, транзакции</td><td>поиск по смыслу, RAG, рекомендации</td></tr>
+  </table>
+  <div class="termstrip">
+    <div class="term"><div class="t">kNN / ANN</div><div class="d">«k ближайших соседей»: поиск k самых похожих векторов (ANN — быстрый приближённый вариант).</div><div class="ex">напр.: дай 5 самых близких по смыслу фрагментов</div></div>
+    <div class="term"><div class="t">Гибридный поиск</div><div class="d">Смысл и точные фильтры вместе: вектор + обычные условия.</div><div class="ex">напр.: похожее по смыслу, но только за 2025 год</div></div>
+    <div class="term"><div class="t">Метаданные</div><div class="d">Поля рядом с вектором (дата, автор, раздел) — для фильтрации.</div><div class="ex">напр.: показать только документы отдела продаж</div></div>
+  </div>
+</section>
+
+<!-- R5 RAG: EXAMPLES -->
+<section class="slide" data-notes="Практический вывод: уже есть Postgres — начните с pgvector, отдельная база не нужна, пока объёмы малы. Почти всё в списке — open-source: можно поднять у себя. FAISS/ScaNN — это библиотеки, не базы. На больших масштабах берут специализированные БД.">
+  <div class="eyebrow">RAG · какие бывают</div>
+  <h2>Где хранить <em>векторы</em></h2>
+  <p class="lead">Хранилище для поиска по смыслу можно взять в трёх видах. С упором на open-source — это не рейтинг, а узнаваемые игроки (июнь 2026).</p>
+  <table>
+    <tr><th>Продукт</th><th>Тип</th><th>Что это и для чего</th></tr>
+    <tr class="group"><td colspan="3">Специальные векторные базы данных</td></tr>
+    <tr><td><b><a href="https://milvus.io" target="_blank" rel="noopener">Milvus</a></b></td><td>open-source</td><td>Зрелая БД для больших объёмов — когда векторов миллионы и нужен прод</td></tr>
+    <tr><td><b><a href="https://qdrant.tech" target="_blank" rel="noopener">Qdrant</a></b></td><td>open-source</td><td>Быстрая (на Rust); сильна в фильтрах по метаданным вместе с поиском по смыслу</td></tr>
+    <tr><td><b><a href="https://weaviate.io" target="_blank" rel="noopener">Weaviate</a></b></td><td>open-source</td><td>Гибридный поиск — совмещает поиск по смыслу и по ключевым словам</td></tr>
+    <tr><td><b><a href="https://www.trychroma.com" target="_blank" rel="noopener">Chroma</a></b></td><td>open-source</td><td>Лёгкая, ставится в пару строк — для прототипов и небольших проектов</td></tr>
+    <tr><td><b><a href="https://github.com/lancedb/lancedb" target="_blank" rel="noopener">LanceDB</a></b></td><td>open-source</td><td>Хранит данные как файлы, без сервера; удобна для мультимодальных данных</td></tr>
+    <tr><td><b><a href="https://www.pinecone.io" target="_blank" rel="noopener">Pinecone</a></b></td><td>managed</td><td>Облачный сервис «под ключ» — свой сервер держать не нужно, платите за использование</td></tr>
+    <tr class="group"><td colspan="3">Обычные базы данных с добавленным векторным поиском</td></tr>
+    <tr><td><b><a href="https://github.com/pgvector/pgvector" target="_blank" rel="noopener">pgvector</a></b></td><td>расширение Postgres</td><td>Добавляет векторы в обычный Postgres — если он уже есть, отдельная база не нужна</td></tr>
+    <tr><td><b><a href="https://redis.io" target="_blank" rel="noopener">Redis</a></b> · <b><a href="https://www.elastic.co" target="_blank" rel="noopener">Elasticsearch</a></b> · <b><a href="https://www.mongodb.com/products/platform/atlas-vector-search" target="_blank" rel="noopener">MongoDB</a></b> · <b><a href="https://supabase.com" target="_blank" rel="noopener">Supabase</a></b></td><td>привычные БД</td><td>Популярные базы, которые добавили векторный поиск к своим возможностям</td></tr>
+    <tr class="group"><td colspan="3">Библиотеки (не базы данных)</td></tr>
+    <tr><td><b><a href="https://github.com/facebookresearch/faiss" target="_blank" rel="noopener">FAISS</a></b> · <b><a href="https://github.com/google-research/google-research/tree/master/scann" target="_blank" rel="noopener">ScaNN</a></b></td><td>библиотеки</td><td>Поиск по векторам прямо в коде, без сервера — их встраивают в другие системы</td></tr>
+  </table>
+  <div class="callout"><b>Что выбрать.</b> Уже есть Postgres → начните с pgvector. Нужна отдельная мощная база → Milvus или Qdrant. Не хотите держать свой сервер → managed-сервис Pinecone. Почти всё здесь — open-source: можно поднять у себя, данные не уходят наружу.</div>
+</section>
+
+<!-- R6 RAG: HOW BUILT -->
+<section class="slide" data-notes="Чаще всего строить RAG руками не нужно. Сначала проверьте, хватает ли готового продукта (загрузка файлов в чат). Своя сборка нужна, когда данных много, важна приватность или нужна интеграция в свой продукт. Все три фреймворка — open-source.">
+  <div class="eyebrow">RAG · как собирают</div>
+  <h2>Как собирают <em>RAG-систему</em></h2>
+  <div class="split">
+    <div class="main">
+      <p class="lead">Писать с нуля не обязательно — есть готовые слои и продукты.</p>
+      <ul class="points">
+        <li><b>Фреймворки (open-source):</b> <a href="https://www.langchain.com" target="_blank" rel="noopener">LangChain</a>, <a href="https://www.llamaindex.ai" target="_blank" rel="noopener">LlamaIndex</a>, <a href="https://haystack.deepset.ai" target="_blank" rel="noopener">Haystack</a> — связывают весь конвейер</li>
+        <li><b>Reranking:</b> открытый <a href="https://github.com/FlagOpen/FlagEmbedding" target="_blank" rel="noopener">BGE</a>; проприетарные <a href="https://cohere.com" target="_blank" rel="noopener">Cohere</a>, <a href="https://www.voyageai.com" target="_blank" rel="noopener">Voyage AI</a></li>
+        <li><b>«RAG из коробки»</b> в продуктах: <a href="https://chatgpt.com" target="_blank" rel="noopener">ChatGPT</a> (файлы), <a href="https://claude.ai" target="_blank" rel="noopener">Claude</a> (Projects), <a href="https://notebooklm.google.com" target="_blank" rel="noopener">NotebookLM</a></li>
+      </ul>
+      <div class="spectrum">
+        <div class="sp-stops">
+          <div class="stop"><i></i><span>готовый продукт</span></div>
+          <div class="stop"><i></i><span>фреймворк</span></div>
+          <div class="stop"><i></i><span>своя сборка</span></div>
+        </div>
+        <div class="sp-axis"><span>← проще</span><span>больше контроля →</span></div>
+      </div>
+    </div>
+    <div class="terms">
+      <div class="terms-h">Термины</div>
+      <div class="term"><div class="t">Фреймворк · оркестратор</div><div class="d">Готовый «клей» для конвейера RAG: загрузка → нарезка → база → поиск → модель.</div><div class="ex">напр.: LangChain собирает все шаги за вас</div></div>
+      <div class="term"><div class="t">RAG-конвейер · pipeline</div><div class="d">Цепочка шагов от документа до ответа.</div><div class="ex">напр.: тот самый pipeline со слайда «как устроено»</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- R7 RAG: WHEN -->
+<section class="slide" data-notes="Самый ценный слайд для консультанта. RAG — не «волшебная кнопка»: на маленьком объёме он усложняет без пользы, а без ухода за базой быстро устаревает. Частый конкурент RAG — просто длинный контекст: если документы влезают в окно модели, поиск не нужен.">
+  <div class="eyebrow">RAG · когда применять</div>
+  <h2>Когда RAG <em>нужен</em>, а когда нет</h2>
+  <div class="compare">
+    <div class="col">
+      <h3>Полезен</h3>
+      <p>Много внутренних или часто меняющихся документов.</p>
+      <p>Нужны ответы по корпоративным знаниям со ссылкой на источник.</p>
+      <p class="dim">Поддержка, поиск по документации, базы регламентов.</p>
+    </div>
+    <div class="col">
+      <h3>Лишний</h3>
+      <p>Вопрос из общих знаний — модель и так ответит.</p>
+      <p>Данных мало — просто вставьте их в контекст.</p>
+      <p class="dim">Переписать готовый текст или сделать точный расчёт — это к SQL и коду.</p>
+    </div>
+  </div>
+  <div class="callout"><b>Вопросы для клиентских проектов:</b> где лежат документы и кто их актуализирует? · как часто меняются? · нужна ли приватность / свой контур? · как мерить качество ответов?</div>
+</section>
+
+<!-- ===================== РАЗДЕЛ: ПРОМПТИНГ (визуальный, v2) ===================== -->
+
+<!-- DIVIDER: PROMPTING -->
+<section class="slide divider" data-notes="Третья, главная практическая часть. Модель у всех одна — разницу в результате создаёт то, как вы ей управляете. Дальше — конкретные приёмы: мышление Power User, контекст, источники данных, рассуждение, критика, работа с текстом, границы модели и разные модальности.">
+  <div class="dnum">Раздел 3</div>
+  <h1><em>Промптинг</em> — управление ИИ</h1>
+  <p class="dsub">Одна и та же модель даёт очень разный результат — всё решает то, как вы ставите задачу и ведёте процесс.</p>
+  <div class="dlist">
+    <span>Новичок vs Power User</span>
+    <span>Сбор контекста</span>
+    <span>Источники данных</span>
+    <span>Thinking Mode и Brainstorm</span>
+    <span>Честная критика</span>
+    <span>Работа с текстом</span>
+    <span>Неравномерный интеллект</span>
+    <span>Мультимодальности — картинки, видео, аудио</span>
+  </div>
+</section>
+
+<!-- PROMPTING 02 -->
+<section class="slide viz" data-notes="Две типичные модели поведения. Новичок просит «составь отчёт о работе за год» и получает обезличенный шаблон; Power User прикладывает список задач и проектов, прошлые отчёты и заметки — и получает текст по делу. Главное: дело не в модели, а в подходе.">
+  <div class="viz-grid rev">
+    <div class="viz-text">
+    <div class="eyebrow">Промптинг · мышление</div>
+    <h2>Новичок спрашивает. <em>Power User</em> управляет.</h2>
+    <p class="lead">Новичок относится к ИИ как к поисковику: один вопрос — один ответ, не получилось — бросил. Power User даёт контекст, направляет работу и повторяет, пока результат не устроит.</p>
+      <div class="callout"><b>Пример — годовой отчёт о работе.</b> Новичок пишет «составь мне отчёт о работе за год» и получает обезличенный шаблон. Power User прикладывает свой список задач и проектов, прошлые отчёты и заметки о результатах — и получает конкретный текст, основанный на реальных достижениях.</div>
+    </div>
+    <div class="viz-figure">
+      <img src="viz-s02.png" alt="">
+    </div>
+  </div>
+</section>
+
+<!-- PROMPTING 03 -->
+<section class="slide viz" data-notes="Ментальная модель: ИИ — умный новичок, способный и мотивированный, но про вас и вашего клиента не знает ничего. Дайте всё, что дали бы доверенному коллеге. И помните: новая тема — новый разговор.">
+  <div class="viz-grid">
+    <div class="viz-text">
+    <div class="eyebrow">Промптинг · контекст</div>
+    <h2>Блестящий ум — но с <em>амнезией</em></h2>
+    <p class="lead">Относитесь к ИИ как к умному новичку: огромные способности, но про вас и вашего клиента он не знает ничего.</p>
+    <ul class="points">
+      <li>Дайте всё, что дали бы доверенному коллеге: <b>роль, цель, контекст, формат</b></li>
+      <li><b>Новая тема — новый разговор:</b> старый контекст тянет модель не туда</li>
+    </ul>
+      </div>
+    <div class="viz-figure">
+      <img src="viz-s03.png" alt="">
+    </div>
+  </div>
+</section>
+
+<!-- PROMPTING 04 -->
+<section class="slide viz" data-notes="Окно контекста огромно — порядка 750 000 слов, это 4–5 книг о Гарри Поттере. Но важен не объём, а релевантность: соберите нужное и сфокусируйте в точный запрос. Мусор на входе — мусор на выходе.">
+  <div class="viz-grid rev">
+    <div class="viz-text">
+    <div class="eyebrow">Промптинг · контекст</div>
+    <h2>Важен не объём, а <em>релевантность</em></h2>
+    <p class="lead">Окно контекста огромно — около 750 000 слов, это 4–5 книг о Гарри Поттере. Но важен не объём, а релевантность.</p>
+    <ul class="points">
+      <li>Соберите нужное и сфокусируйте в один точный запрос</li>
+      <li><b>Мусор на входе — мусор на выходе</b></li>
+    </ul>
+      </div>
+    <div class="viz-figure">
+      <img src="viz-s04.png" alt="">
+    </div>
+  </div>
+</section>
+
+<!-- PROMPTING 05 -->
+<section class="slide viz" data-notes="Откуда ИИ берёт данные для ответа: три внешних источника плюс ваши собственные данные. Знания самой модели: мгновенно, но без свежего и со склонностью выдумывать. Веб-поиск: актуальное из открытых источников. Глубокое исследование: агент делает десятки запросов и собирает отчёт со ссылками, включается вручную. И ваши собственные данные: файлы на компьютере и в рабочих системах, к которым агент получает доступ. Этот слайд объединяет все способы дать модели информацию.">
+  <div class="viz-grid">
+    <div class="viz-text">
+    <div class="eyebrow">Промптинг · источники данных</div>
+    <h2>Откуда ИИ берёт <em>данные</em></h2>
+    <p class="lead">Под каждую задачу — свой канал получения информации.</p>
+    <ul class="points">
+      <li><b>Знания самой модели</b> — мгновенно, но без свежего и со склонностью выдумывать</li>
+      <li><b>Веб-поиск</b> — актуальное из открытых источников</li>
+      <li><b>Глубокое исследование</b> — агент делает десятки запросов и собирает отчёт со ссылками</li>
+      <li class="note">Плюс ваши собственные данные: агент читает файлы на компьютере и в рабочих системах</li>
+    </ul>
+      </div>
+    <div class="viz-figure">
+      <img src="viz-s05.png" alt="">
+    </div>
+  </div>
+</section>
+
+<!-- PROMPTING 08 -->
+<section class="slide viz" data-notes="Режим рассуждения: модель разбивает задачу на шаги и берёт более сложные и длинные задачи. Способность ИИ к длинным задачам быстро растёт год от года. Для сложного просите «подумай по шагам», простое — без рассуждения, чтобы не терять время.">
+  <div class="viz-grid rev">
+    <div class="viz-text">
+    <div class="eyebrow">Промптинг · рассуждение</div>
+    <h2>Дайте ИИ <em>подумать</em></h2>
+    <p class="lead">В режиме рассуждения модель разбивает задачу на шаги и берёт более сложные задачи. Но рассуждение тратит время и токены — включайте его по делу.</p>
+      <div class="callout"><b>Сложная задача — включите рассуждение.</b> «Посчитай по шагам, что выгоднее: нанять штатного дизайнера или работать с подрядчиком — с учётом зарплаты, налогов, загрузки и срочных правок». Здесь важна цепочка расчётов — просите «разбери по шагам» и не торопите.</div>
+      <div class="callout"><b>Простая задача — без рассуждения.</b> «Сделай это письмо вежливее» или «переведи абзац на английский». Ответ очевиден сразу — рассуждение только замедлит и обойдётся дороже.</div>
+      </div>
+    <div class="viz-figure">
+      <img src="viz-s08.png" alt="">
+    </div>
+  </div>
+</section>
+
+<!-- PROMPTING 09 -->
+<section class="slide viz" data-notes="Главный приём работы с ИИ как партнёром по мышлению. Не один ответ — а 3–5 вариантов, реакция на них, повтор. Обратная связь — самый дешёвый способ передать контекст. Пример: структура КП — варианты, выбор, доработка по кругу.">
+  <div class="viz-grid">
+    <div class="viz-text">
+    <div class="eyebrow">Промптинг · итерации</div>
+    <h2>Сначала <em>варианты</em>, потом отбор</h2>
+    <p class="lead">Не просите один ответ — просите 3–5 вариантов, реагируйте на них и повторяйте. Обратная связь — самый дешёвый способ передать контекст.</p>
+      <div class="callout"><b>Пример — коммерческое предложение клиенту.</b> Не просите «напиши КП целиком». Попросите 4–5 вариантов структуры: один начинается с цены, другой — с проблемы клиента, третий — с готовых кейсов. Выбираете самую убедительную логику, просите развернуть один раздел, оцениваете, правите — и так по кругу. За 15 минут получаете структуру, до которой сами шли бы час.</div>
+    </div>
+    <div class="viz-figure">
+      <img src="viz-s09.png" alt="">
+    </div>
+  </div>
+</section>
+
+<!-- PROMPTING 10 -->
+<section class="slide viz" data-notes="Слепое пятно: модель обучена нравиться и на наводящий вопрос подтвердит вашу гипотезу. Это опасно — приходишь проверить идею, получаешь эхо. Лечится нейтральной формулировкой и понятными критериями оценки.">
+  <div class="viz-grid rev">
+    <div class="viz-text">
+    <div class="eyebrow">Промптинг · честный ответ</div>
+    <h2>Просите критику, а не <em>лесть</em></h2>
+    <p class="lead">Модель обучена нравиться: на наводящий вопрос она подтвердит вашу гипотезу. Пришли проверить идею — получили эхо.</p>
+    <ul class="points">
+      <li><b>Формулируйте нейтрально</b>, не подсказывая желаемый ответ</li>
+      <li><b>Задайте критерии:</b> «оцени по ним и найди 3 слабых места»</li>
+    </ul>
+      <div class="callout"><b>Пример.</b> Не «правда же, идея с платной подпиской отличная?» — так вы получите комплимент. А «вот идея платной подписки: оцени её по критериям — реальный спрос, маржинальность, риск оттока — и назови три самых слабых места». Нейтральная формулировка плюс критерии дают честный разбор вместо поддакивания.</div>
+      </div>
+    <div class="viz-figure">
+      <img src="viz-s10.png" alt="">
+    </div>
+  </div>
+</section>
+
+<!-- PROMPTING 11 -->
+<section class="slide viz" data-notes="Если попросить написать весь текст сразу, получится гладкий, но пустой результат без вашей мысли. Стройте текст по шагам: сначала тезис и план, затем раздел за разделом, в конце — общая правка. Тогда смысл и логика остаются вашими, а ИИ помогает с формой и формулировками. Это продолжение той же идеи: вы ведёте процесс, а не отдаёте всё модели разом.">
+  <div class="viz-grid">
+    <div class="viz-text">
+    <div class="eyebrow">Промптинг · письмо</div>
+    <h2>Пишите текст <em>по частям</em></h2>
+    <p class="lead">Если попросить «напиши весь текст сразу», получится гладко, но пусто — без вашей мысли. Стройте текст по шагам, оставаясь автором содержания.</p>
+    <ul class="points">
+      <li>Сначала тезис и план, затем — раздел за разделом, в конце общая правка</li>
+      <li><b>Смысл и логику задаёте вы,</b> ИИ помогает с формой и формулировками</li>
+    </ul>
+      <div class="callout"><b>Пример — статья для блога компании.</b> Не «напиши статью про наш продукт». Сначала: «предложи 3 варианта главного тезиса и план из 5 разделов». Утверждаете тезис и план. Затем наполняете раздел за разделом своими фактами и цифрами. В конце — общая правка стиля. Смысл остаётся вашим, ИИ доводит форму.</div>
+      </div>
+    <div class="viz-figure">
+      <img src="viz-s11.png" alt="">
+    </div>
+  </div>
+</section>
+
+<!-- PROMPTING 12 -->
+<section class="slide viz" data-notes="Без явных критериев ИИ оценивает свою работу завышенно. Дайте конкретный чек-лист — оценка станет честной и применимой. Пример: «оцени это коммерческое предложение» → 83 из 100; по конкретным критериям (ясность выгоды, обоснование цены, сроки, призыв к действию) → 75, зато видно, что именно дорабатывать.">
+  <div class="viz-grid rev">
+    <div class="viz-text">
+    <div class="eyebrow">Промптинг · оценка</div>
+    <h2><em>Критерии</em> вместо завышенных оценок</h2>
+    <p class="lead">Без явных критериев ИИ оценивает свою работу завышенно. Дайте конкретный чек-лист — и оценка станет честной и применимой.</p>
+      <div class="callout"><b>Пример — оценка коммерческого предложения.</b> «На глаз» ИИ ставит <b>83/100</b>. По чётким критериям — построчно:<br>· Ясность выгоды для клиента — <b>18/25</b><br>· Обоснование цены — <b>15/25</b><br>· Реальные сроки — <b>22/25</b><br>· Призыв к действию — <b>20/25</b><br><b>Итого: 75/100</b> — ниже, зато видно слабое место: обоснование цены.</div>
+    </div>
+    <div class="viz-figure">
+      <img src="viz-s12.png" alt="">
+    </div>
+  </div>
+</section>
+
+<!-- PROMPTING 13 -->
+<section class="slide viz" data-notes="Возможности ИИ устроены неровно: в одной задаче он силён как эксперт, а в соседней похожей внезапно ошибается. Заранее угадать, где он подведёт, нельзя — поэтому блестящий черновик ещё не готовый результат, и важное нужно проверять самому. Это связывает всю часть: вы задаёте контекст, ведёте процесс и отвечаете за итог.">
+  <div class="viz-grid">
+    <div class="viz-text">
+    <div class="eyebrow">Промптинг · границы</div>
+    <h2><em>Неравномерный</em> интеллект</h2>
+    <p class="lead">Возможности ИИ устроены неровно: в одной задаче он силён как эксперт, а в похожей рядом — внезапно ошибается. Заранее угадать, где он подведёт, нельзя.</p>
+    <ul class="points">
+      <li>Даже там, где ответ выглядит безупречно, рядом может прятаться грубая ошибка — гладкая форма не гарантирует правоту</li>
+      <li><b>Поэтому проверяйте сами</b> то, где цена ошибки высока: цифры, факты, ключевые выводы</li>
+    </ul>
+      </div>
+    <div class="viz-figure">
+      <img src="viz-s13.png" alt="">
+    </div>
+  </div>
+</section>
+
+<!-- PROMPTING 14 -->
+<section class="slide viz" data-notes="ИИ хорошо читает схемы, документы, графики, сцены — но ошибается в мелких деталях и точных числах. Зона триумфа — общий смысл; зона риска — мелкие цифры и подсчёты, их перепроверяйте.">
+  <div class="viz-grid rev">
+    <div class="viz-text">
+    <div class="eyebrow">Мультимедиа · зрение</div>
+    <h2>ИИ <em>видит</em> — но не всё</h2>
+    <p class="lead">Принцип простой: ИИ силён в качественном «что это и о чём», но слаб в точном «сколько именно». Целое схватывает — точные детали нет.</p>
+    <ul class="points">
+      <li><b>Зона триумфа — целостный смысл:</b> что изображено, суть сцены, структура документа, общий вывод по графику</li>
+      <li><b>Зона риска — точные количества:</b> конкретные числа на графике, подсчёт объектов, мелкий текст — перепроверяйте</li>
+    </ul>
+      </div>
+    <div class="viz-figure">
+      <img src="viz-s14.png" alt="">
+    </div>
+  </div>
+</section>
+
+<!-- PROMPTING 15 -->
+<section class="slide viz" data-notes="Генеративные модели создают изображение, постепенно убирая шум (диффузия). Удобно для черновиков визуала, иллюстраций, концептов. Уместный мета-факт: все иллюстрации этого раздела сделаны именно так.">
+  <div class="viz-grid">
+    <div class="viz-text">
+    <div class="eyebrow">Мультимедиа · генерация</div>
+    <h2>Картинка из <em>шума</em></h2>
+    <p class="lead">Генеративные модели создают изображение, постепенно убирая шум (диффузия). Удобно для черновиков визуала, иллюстраций и концептов.</p>
+    </div>
+    <div class="viz-figure">
+      <img src="viz-s15.png" alt="">
+      <div class="viz-cap">Все иллюстрации этого раздела сделаны именно так.</div>
+    </div>
+  </div>
+</section>
+
+<!-- PROMPTING 16 -->
+<section class="slide viz" data-notes="Экономика модальностей: текст дёшев, изображение дороже, аудио и видео — ещё дороже по токенам и времени. Планируйте бюджет под модальность; для массовых задач начинайте с текста.">
+  <div class="viz-grid rev">
+    <div class="viz-text">
+    <div class="eyebrow">Мультимедиа · экономика</div>
+    <h2>Тяжелее модальность — <em>дороже</em></h2>
+    <p class="lead">Текст дёшев. Изображение дороже. Аудио и видео — ещё дороже по токенам и времени. Планируйте бюджет под модальность.</p>
+    <ul class="points">
+      <li>Текст → изображение → аудио → видео: стоимость растёт</li>
+      <li><b>Для массовых задач</b> начинайте с текста</li>
+    </ul>
+      </div>
+    <div class="viz-figure">
+      <img src="viz-s16.png" alt="">
+    </div>
+  </div>
+</section>
+
+<!-- PROMPTING 17 -->
+<section class="slide viz" data-notes="ИИ собирает рабочие мини-инструменты по описанию на обычном языке — без программирования. Калькулятор, форма, дашборд. Пример: «сделай калькулятор маржи с ползунками и графиком».">
+  <div class="viz-grid">
+    <div class="viz-text">
+    <div class="eyebrow">Код · без кода</div>
+    <h2>Опишите словами — получите <em>приложение</em></h2>
+    <p class="lead">ИИ собирает рабочие мини-инструменты по описанию на обычном языке — калькулятор, форму, дашборд — без программирования.</p>
+      <div class="callout"><b>Пример.</b> «Сделай калькулятор маржи с ползунками и графиком» — получаете готовый рабочий инструмент.</div>
+    </div>
+    <div class="viz-figure">
+      <img src="viz-s17.png" alt="">
+    </div>
+  </div>
+</section>
+
+<!-- PROMPTING 18 -->
+<section class="slide viz" data-notes="Дайте таблицу — ИИ напишет Python, посчитает и построит график с выводом. Программировать не нужно. Пример: выгрузка продаж, «найди тренд и аномалии», график и короткий инсайт.">
+  <div class="viz-grid rev">
+    <div class="viz-text">
+    <div class="eyebrow">Код · данные</div>
+    <h2>Сырые данные → <em>график</em>, сами</h2>
+    <p class="lead">Дайте таблицу — ИИ напишет Python, посчитает и построит график с выводом. Программировать не нужно.</p>
+      <div class="callout"><b>Пример.</b> Выгрузка продаж → «найди тренд и аномалии» → готовый график и короткий инсайт.</div>
+    </div>
+    <div class="viz-figure">
+      <img src="viz-s18.png" alt="">
+    </div>
+  </div>
+</section>
+
+<!-- PROMPTING 19 -->
+<section class="slide viz" data-notes="Сводка раздела. ИИ — мощный инструмент, но направление, проверка и решение за человеком. Работайте циклом: бриф → генерация → критика → доработка. Возьмите одну рабочую задачу на этой неделе и проведите её через цикл. ИИ усиливает, но не заменяет.">
+  <div class="viz-grid">
+    <div class="viz-text">
+    <div class="eyebrow">Промптинг · итог</div>
+    <h2>Штурвал — <em>у вас</em></h2>
+    <p class="lead">ИИ — мощный инструмент, но направление, проверка и решение остаются за человеком. Работайте циклом.</p>
+    <ul class="points">
+      <li><b>Бриф → генерация → критика → доработка</b> — и снова по кругу</li>
+      <li>Дайте контекст · просите варианты · требуйте критику · проверяйте факты</li>
+      <li class="note">ИИ усиливает, но не заменяет — ответственность остаётся на человеке</li>
+    </ul>
+      </div>
+    <div class="viz-figure">
+      <img src="viz-s19.png" alt="">
+    </div>
+  </div>
+</section>
+
+<!-- 11 SOURCES -->
+<section class="slide title" data-notes="Заключительный слайд — контакты. Поблагодарите зал. Скажите, что это первый день из запланированной серии тренингов, дальше будет глубже. Оставьте контакты для вопросов и продолжения.">
+  <div class="brand"><span class="dot"></span>Agenticum</div>
+  <div class="eyebrow">Контакты</div>
+  <h1>Спасибо.<br>Остаёмся <em>на связи</em>.</h1>
+  <p class="title-sub">Вопросы, идеи, продолжение — пишите и звоните напрямую.</p>
+  <div class="title-parts">
+    <div class="tp"><span class="tpn">Имя</span><span class="tpd"><b>Николай Зуйков</b></span></div>
+    <div class="tp"><span class="tpn">Телефон</span><span class="tpd">+971 56 520 4092 · Dubai</span></div>
+    <div class="tp"><span class="tpn">E-mail</span><span class="tpd">nz@agenticum.ai</span></div>
+  </div>
+</section>
+
+</div>
+
+<div class="notes" id="notes"></div>
+<div class="chrome">
+  <div class="wm"></div>
+  <div class="counter">Слайд <b id="cur">1</b> / <span id="total">11</span></div>
+</div>
+
+<script>
+  const slides=[...document.querySelectorAll('.slide')];
+  const notesEl=document.getElementById('notes');
+  const curEl=document.getElementById('cur');
+  const progEl=document.getElementById('progress');
+  document.getElementById('total').textContent=slides.length;
+  let i=0, notesOn=false;
+
+  function render(){
+    slides.forEach((s,n)=>s.classList.toggle('active',n===i));
+    curEl.textContent=i+1;
+    progEl.style.width=((i+1)/slides.length*100)+'%';
+    if(notesOn){
+      const n=slides[i].getAttribute('data-notes')||'—';
+      notesEl.innerHTML='<b>Заметки спикера</b>'+n;
+    }
+  }
+  function go(d){i=Math.max(0,Math.min(slides.length-1,i+d));render();}
+  function toggleNotes(){notesOn=!notesOn;notesEl.classList.toggle('show',notesOn);document.body.classList.toggle('notes-on',notesOn);render();}
+
+  document.addEventListener('keydown',e=>{
+    if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown'){e.preventDefault();go(1);}
+    else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();go(-1);}
+    else if(e.key==='Home'){i=0;render();}
+    else if(e.key==='End'){i=slides.length-1;render();}
+    else if(e.key.toLowerCase()==='n'){toggleNotes();}
+    else if(e.key.toLowerCase()==='f'){if(!document.fullscreenElement)document.documentElement.requestFullscreen();else document.exitFullscreen();}
+  });
+  document.getElementById('deck').addEventListener('click',e=>{
+    if(e.target.closest('a')) return;   // let vendor links open without flipping the slide
+    if(e.clientX < window.innerWidth*0.28) go(-1); else go(1);
+  });
+  render();
+</script>
+</body>
+</html>
